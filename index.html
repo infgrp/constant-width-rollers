@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>정폭도형 굴림대</title>
+<meta name="description" content="원이 아닌데도 판이 흔들리지 않는 굴림대가 있습니다.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@700&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root { --bg: #0b0c13; --ink: #eef0f8; --dim: #a9aec6; --gold: #ffd98a; --line: rgba(255,255,255,.14); --card: rgba(16,18,30,.8); }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink); font-family: "Noto Sans KR", system-ui, sans-serif; overflow: hidden; }
+canvas#c { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); box-shadow: 0 10px 34px rgba(0,0,0,.4); }
+#head { position: fixed; left: 14px; top: 14px; padding: 12px 16px; max-width: min(360px, 62vw); pointer-events: none; }
+#head h1 { margin: 0; font: 700 22px "Gowun Batang", serif; color: var(--gold); }
+#head p { margin: 4px 0 0; font-size: 12.5px; color: var(--dim); line-height: 1.5; }
+#panel { position: fixed; right: 14px; top: 14px; width: 292px; max-height: calc(100% - 28px); overflow: auto; padding: 14px 16px 16px; }
+#panel h2 { margin: 14px 0 8px; font-size: 12px; font-weight: 700; color: var(--gold); letter-spacing: .04em; }
+#panel h2:first-child { margin-top: 0; }
+.row { margin: 9px 0; font-size: 13px; }
+.row label { display: flex; justify-content: space-between; gap: 8px; color: var(--dim); margin-bottom: 4px; }
+.row label b { color: var(--ink); font-weight: 700; font-variant-numeric: tabular-nums; }
+input[type=range] { width: 100%; accent-color: var(--gold); margin: 0; }
+select { width: 100%; padding: 8px 10px; border-radius: 10px; background: #171a2a; color: var(--ink); border: 1px solid var(--line); font: inherit; }
+.btns { display: flex; flex-wrap: wrap; gap: 7px; margin: 9px 0; }
+button.b { flex: 1 1 auto; padding: 9px 12px; border-radius: 10px; border: 1px solid var(--line); background: #1b1e30; color: var(--ink); font: 500 13px "Noto Sans KR", sans-serif; cursor: pointer; }
+button.b:hover { background: #262a42; }
+button.b.pri { background: var(--gold); color: #17140a; border-color: transparent; font-weight: 700; }
+button.b.on { outline: 2px solid var(--gold); }
+.stat { display: flex; justify-content: space-between; gap: 10px; font-size: 13px; padding: 5px 0; border-bottom: 1px dashed rgba(255,255,255,.09); color: var(--dim); }
+.stat b { color: var(--ink); font-variant-numeric: tabular-nums; text-align: right; }
+.note { font-size: 12.5px; color: var(--dim); line-height: 1.65; margin: 8px 0 0; }
+.note b { color: var(--gold); font-weight: 700; }
+#info { position: fixed; left: 14px; bottom: 14px; width: min(430px, calc(100% - 28px)); padding: 12px 16px; font-size: 13.5px; line-height: 1.7; color: #d5d9ea; }
+#info h3 { margin: 0 0 4px; font: 700 15px "Gowun Batang", serif; color: var(--gold); cursor: pointer; display: flex; justify-content: space-between; }
+#info.min > div { display: none; }
+#info b { color: var(--gold); }
+#panelBtn { display: none; }
+canvas.chart { width: 100%; height: 90px; background: #10121e; border-radius: 10px; border: 1px solid var(--line); display: block; margin-top: 8px; }
+@media (max-width: 760px) {
+  #panel { left: 8px; right: 8px; top: auto; bottom: 8px; width: auto; max-height: 44vh; }
+  #panel.min { max-height: 46px; overflow: hidden; }
+  #panelBtn { display: block; position: sticky; top: -14px; margin: -14px -16px 8px; padding: 12px 16px; width: calc(100% + 32px); background: #14172a; border: 0; border-bottom: 1px solid var(--line); color: var(--gold); font: 700 13px "Noto Sans KR"; text-align: left; z-index: 2; }
+  #info { top: 96px; bottom: auto; left: 8px; width: calc(100% - 16px); font-size: 12.5px; }
+  #head { left: 8px; top: 8px; }
+}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="head" class="card"><h1>정폭도형 굴림대</h1><p>원이 아닌데도 판이 흔들리지 않는 굴림대가 있습니다.</p></div>
+<div id="panel" class="card"><button id="panelBtn">⚙ 조절판 접기 · 펴기</button></div>
+<div id="info" class="card"><h3><span>ⓘ 어느 쪽으로 재도 폭이 같은 도형</span><span>▾</span></h3><div><b>뢸로 삼각형</b>은 정삼각형의 각 꼭짓점을 중심으로 맞은편 두 꼭짓점을 잇는 원호를 그려 만듭니다. 평행한 두 직선 사이에 끼우고 어떻게 돌려도 폭이 변하지 않으므로, 굴림대로 써도 위에 얹은 판이 오르내리지 않습니다. 폭이 w 인 정폭도형은 모양과 상관없이 <b>둘레가 모두 πw</b> 입니다(바르비에 정리). 맨홀 뚜껑이 구멍에 빠지지 않는 까닭, 영국 50펜스 동전이 자판기에서 굴러가는 까닭이 여기에 있습니다. 다만 중심은 오르내리므로 바퀴 축을 달 수는 없습니다(흰 점을 보세요).</div></div>
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }</script>
+<script type="module">
+import * as THREE from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+
+// ───────── 공용 틀: 장면 · 조명 · 조절판 ─────────
+const canvas = document.getElementById("c");
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.15;
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0x0b0c13);
+const camera = new THREE.PerspectiveCamera(46, innerWidth / innerHeight, 0.05, 400);
+const controls = new OrbitControls(camera, canvas); controls.enableDamping = true; controls.dampingFactor = 0.08;
+scene.add(new THREE.HemisphereLight(0xfff1dc, 0x2b2a33, 1.15));
+const sun = new THREE.DirectionalLight(0xffffff, 1.9); sun.position.set(6, 12, 9); sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -16, right: 16, top: 16, bottom: -16, near: 1, far: 50 }); sun.shadow.bias = -0.0004;
+scene.add(sun); scene.add(sun.target);
+const fill = new THREE.PointLight(0xffc98a, 30, 60, 1.6); fill.position.set(-8, 6, -6); scene.add(fill);
+addEventListener("resize", () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
+
+const GOLD = 0xffd98a, SKY = 0x8fd0ff, PINK = 0xff8fb8, MINT = 0x8be8b0, LILAC = 0xc9b0ff, SLATE = 0x30323f;
+const std = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.45, metalness: 0.15, ...o });
+function addFloor(y = 0, size = 60) {
+  const f = new THREE.Mesh(new THREE.PlaneGeometry(size, size), std(0x15161d, { roughness: 0.9 }));
+  f.rotation.x = -Math.PI / 2; f.position.y = y; f.receiveShadow = true; scene.add(f);
+  const g = new THREE.GridHelper(size, size, 0x5a4c36, 0x24252f); g.position.y = y + 0.002; scene.add(g);
+  return f;
+}
+function textSprite(text, color = "#eef0f8", h = 0.5) {
+  const cv = document.createElement("canvas"), g = cv.getContext("2d"), F = '700 64px "Noto Sans KR", sans-serif';
+  g.font = F; cv.width = Math.ceil(g.measureText(text).width) + 24; cv.height = 84;
+  g.font = F; g.fillStyle = color; g.textBaseline = "middle"; g.textAlign = "center"; g.fillText(text, cv.width / 2, 44);
+  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace;
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false }));
+  s.scale.set(h * cv.width / cv.height, h, 1); return s;
+}
+function clearGroup(g) { for (const o of [...g.children]) { g.remove(o); o.traverse?.((m) => { m.geometry?.dispose(); if (m.material) (Array.isArray(m.material) ? m.material : [m.material]).forEach((x) => { x.map?.dispose(); x.dispose(); }); }); } }
+
+const panel = document.getElementById("panel");
+const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
+let btnRow = null;
+const ui = {
+  head(t) { btnRow = null; panel.appendChild(el("h2", "", t)); },
+  slider(label, min, max, step, val, fmt, fn) {
+    btnRow = null; const r = el("div", "row"), lb = el("label", "", `<span>${label}</span><b></b>`), inp = el("input");
+    Object.assign(inp, { type: "range", min, max, step, value: val }); r.append(lb, inp); panel.appendChild(r);
+    const show = () => { lb.lastChild.textContent = fmt(+inp.value); };
+    inp.addEventListener("input", () => { show(); fn(+inp.value); }); show();
+    return { get: () => +inp.value, set(v, fire = false) { inp.value = v; show(); if (fire) fn(+inp.value); }, row: r };
+  },
+  select(label, opts, val, fn) {
+    btnRow = null; const r = el("div", "row"), s = el("select");
+    r.appendChild(el("label", "", `<span>${label}</span>`));
+    for (const [v, t] of opts) { const o = el("option", "", t); o.value = v; s.appendChild(o); }
+    s.value = val; s.addEventListener("change", () => fn(s.value)); r.appendChild(s); panel.appendChild(r);
+    return { get: () => s.value, set(v) { s.value = v; } };
+  },
+  button(label, fn, pri = false) {
+    if (!btnRow) { btnRow = el("div", "btns"); panel.appendChild(btnRow); }
+    const b = el("button", "b" + (pri ? " pri" : ""), label); b.addEventListener("click", () => fn(b)); btnRow.appendChild(b); return b;
+  },
+  toggle(label, val, fn) { const b = ui.button(label, () => { val = !val; b.classList.toggle("on", val); fn(val); }); b.classList.toggle("on", val); return { get: () => val, set(v) { val = v; b.classList.toggle("on", v); } }; },
+  stat(label) { btnRow = null; const s = el("div", "stat", `<span>${label}</span><b>–</b>`); panel.appendChild(s); return (t) => { s.lastChild.textContent = t; }; },
+  note(html) { btnRow = null; const n = el("p", "note", html); panel.appendChild(n); return n; },
+  chart() { btnRow = null; const c = el("canvas", "chart"); c.width = 520; c.height = 180; panel.appendChild(c); return c; },
+};
+document.getElementById("panelBtn").onclick = () => panel.classList.toggle("min");
+const infoEl = document.getElementById("info"); infoEl.querySelector("h3").onclick = () => infoEl.classList.toggle("min");
+if (innerWidth < 760) infoEl.classList.add("min");
+const frames = []; const onFrame = (f) => frames.push(f);
+const clock = new THREE.Clock();
+function loop() {
+  const dt = Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime;
+  for (const f of frames) f(dt, t);
+  controls.update(); renderer.render(scene, camera); requestAnimationFrame(loop);
+}
+
+// ───────── 체험관 ─────────
+camera.position.set(0, 3.2, 13.5); controls.target.set(0, 1.3, 0);
+addFloor(0, 80);
+const TAU = Math.PI * 2;
+// 경계 점(반시계 방향). 가장 좁은 폭이 2 가 되게 맞춘다.
+function reuleaux(n) {
+  const V = []; for (let k = 0; k < n; k++) V.push([Math.cos(Math.PI / 2 + (k * TAU) / n), Math.sin(Math.PI / 2 + (k * TAU) / n)]);
+  const pts = [];
+  for (let j = 0; j < n; j++) {
+    const c = V[(j + (n + 1) / 2) % n], a = V[j], b = V[(j + 1) % n];
+    const a0 = Math.atan2(a[1] - c[1], a[0] - c[0]); let da = Math.atan2(b[1] - c[1], b[0] - c[0]) - a0;
+    while (da > Math.PI) da -= TAU; while (da < -Math.PI) da += TAU;
+    const r = Math.hypot(a[0] - c[0], a[1] - c[1]);
+    for (let i = 0; i < 40; i++) { const t = a0 + (da * i) / 40; pts.push([c[0] + r * Math.cos(t), c[1] + r * Math.sin(t)]); }
+  }
+  return pts;
+}
+function ngon(n, per = 30) {
+  const pts = [];
+  for (let j = 0; j < n; j++) { const a0 = -Math.PI / 2 - Math.PI / n + (j * TAU) / n, a1 = a0 + TAU / n;
+    for (let i = 0; i < per; i++) { const u = i / per; pts.push([Math.cos(a0) * (1 - u) + Math.cos(a1) * u, Math.sin(a0) * (1 - u) + Math.sin(a1) * u]); } }
+  return pts;
+}
+const SHAPES = {
+  circle: ["원", () => { const p = []; for (let i = 0; i < 160; i++) p.push([Math.cos((i * TAU) / 160), Math.sin((i * TAU) / 160)]); return p; }, 0x8fd0ff],
+  r3: ["뢸로 삼각형", () => reuleaux(3), 0xffd98a],
+  r5: ["뢸로 오각형", () => reuleaux(5), 0x8be8b0],
+  r7: ["뢸로 칠각형 (영국 50펜스 동전)", () => reuleaux(7), 0xc9b0ff],
+  sq: ["정사각형", () => ngon(4), 0xff8fb8],
+  tri: ["정삼각형", () => ngon(3), 0xff8fb8],
+  ell: ["타원", () => { const p = []; for (let i = 0; i < 200; i++) p.push([1.5 * Math.cos((i * TAU) / 200), Math.sin((i * TAU) / 200)]); return p; }, 0xff8fb8],
+};
+function widthAt(pts, th) { let lo = 1e9, hi = -1e9; const c = Math.cos(th), s = Math.sin(th); for (const [x, y] of pts) { const v = x * s + y * c; if (v < lo) lo = v; if (v > hi) hi = v; } return hi - lo; }
+function normalize(pts) {
+  let cx = 0, cy = 0; for (const p of pts) { cx += p[0]; cy += p[1]; } cx /= pts.length; cy /= pts.length;
+  let w = 1e9; for (let i = 0; i < 360; i++) w = Math.min(w, widthAt(pts, (i * Math.PI) / 360));
+  return pts.map(([x, y]) => [((x - cx) * 2) / w, ((y - cy) * 2) / w]);
+}
+let key = "r3", pts = [], arc = [], perim = 0, play = true, amp = 0.8, theta = 0, sCum = 0, lastIdx = -1, time = 0;
+const grp = new THREE.Group(); scene.add(grp);
+let rollers = [], plank, cup;
+const OFFS = [-3.2, 0, 3.2], hist = [];
+const ref = new THREE.Mesh(new THREE.BoxGeometry(16, 0.012, 0.012), new THREE.MeshBasicMaterial({ color: 0xffffff })); ref.position.set(0, 2, 1.35); scene.add(ref);
+const refLabel = textSprite("높이 2", "#ffffff", 0.34); refLabel.position.set(-7.2, 2.28, 1.35); scene.add(refLabel);
+
+function build() {
+  clearGroup(grp); rollers = [];
+  pts = normalize(SHAPES[key][1]());
+  arc = [0]; for (let i = 1; i <= pts.length; i++) { const a = pts[i - 1], b = pts[i % pts.length]; arc.push(arc[i - 1] + Math.hypot(b[0] - a[0], b[1] - a[1])); }
+  perim = arc[pts.length];
+  const sh = new THREE.Shape(); pts.forEach(([x, y], i) => (i ? sh.lineTo(x, y) : sh.moveTo(x, y))); sh.closePath();
+  const geo = new THREE.ExtrudeGeometry(sh, { depth: 2.2, bevelEnabled: false }); geo.translate(0, 0, -1.1);
+  for (const o of OFFS) {
+    const g = new THREE.Group();
+    const m = new THREE.Mesh(geo, std(SHAPES[key][2], { roughness: 0.3, metalness: 0.3 })); m.castShadow = true; g.add(m);
+    const dot = new THREE.Mesh(new THREE.SphereGeometry(0.07, 12, 10), new THREE.MeshBasicMaterial({ color: 0xffffff })); dot.position.set(0, 0, 1.12); g.add(dot);
+    const mark = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.03, 0.02), new THREE.MeshBasicMaterial({ color: 0x17140a })); mark.scale.set(22, 1, 1); mark.position.set(0.33, 0, 1.11); g.add(mark);
+    g.userData.o = o; grp.add(g); rollers.push(g);
+  }
+  plank = new THREE.Mesh(new THREE.BoxGeometry(12.5, 0.16, 2.6), std(0x5a4c36, { roughness: 0.5, metalness: 0.3 })); plank.castShadow = true; plank.receiveShadow = true; grp.add(plank);
+  cup = new THREE.Group();
+  const c1 = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.2, 0.62, 22, 1, true), new THREE.MeshPhysicalMaterial({ color: 0xffffff, transparent: true, opacity: 0.28, roughness: 0.05, side: THREE.DoubleSide }));
+  const c2 = new THREE.Mesh(new THREE.CylinderGeometry(0.235, 0.195, 0.4, 22), std(0x4aa8ff, { transparent: true, opacity: 0.8, roughness: 0.1 }));
+  c1.position.y = 0.39; c2.position.y = 0.29; cup.add(c1, c2); grp.add(cup);
+  theta = 0; sCum = 0; lastIdx = -1; hist.length = 0;
+  let lo = 1e9, hi = -1e9; for (let i = 0; i < 720; i++) { const w = widthAt(pts, (i * Math.PI) / 720); lo = Math.min(lo, w); hi = Math.max(hi, w); }
+  sMin(lo.toFixed(3)); sMax(hi.toFixed(3)); sPer(perim.toFixed(3) + (hi - lo < 0.01 ? "  ( = π × 폭 )" : "")); sKind(hi - lo < 0.01 ? "정폭도형 ✔" : "정폭도형이 아님");
+}
+function step() {
+  const c = Math.cos(theta), s = Math.sin(theta);
+  let idx = 0, lo = 1e9, hi = -1e9;
+  for (let i = 0; i < pts.length; i++) { const y = pts[i][0] * s + pts[i][1] * c; if (y < lo) { lo = y; idx = i; } if (y > hi) hi = y; }
+  if (lastIdx >= 0) { let ds = arc[idx] - arc[lastIdx]; if (ds > perim / 2) ds -= perim; if (ds < -perim / 2) ds += perim; sCum += ds; }
+  lastIdx = idx;
+  const rx = pts[idx][0] * c - pts[idx][1] * s, h = hi - lo;
+  for (const g of rollers) { g.position.set(g.userData.o + sCum - rx, -lo, 0); g.rotation.z = theta; }
+  plank.position.set(2 * sCum, h + 0.08, 0); cup.position.set(2 * sCum, h + 0.16, 0);
+  sNow(h.toFixed(3));
+  hist.push(h); if (hist.length > 260) hist.shift();
+  const g = chart.getContext("2d"), W = chart.width, H = chart.height; g.clearRect(0, 0, W, H);
+  const Y = (v) => H - 18 - ((v - 1.9) / 1.1) * (H - 36);
+  g.strokeStyle = "rgba(255,255,255,.35)"; g.setLineDash([6, 6]); g.beginPath(); g.moveTo(0, Y(2)); g.lineTo(W, Y(2)); g.stroke(); g.setLineDash([]);
+  g.fillStyle = "#a9aec6"; g.font = "22px sans-serif"; g.fillText("판의 높이", 10, 26); g.fillText("2", 10, Y(2) - 6);
+  g.strokeStyle = "#ffd98a"; g.lineWidth = 4; g.beginPath(); hist.forEach((v, i) => { const x = (i / 259) * W; i ? g.lineTo(x, Y(v)) : g.moveTo(x, Y(v)); }); g.stroke();
+}
+ui.head("굴림대 모양");
+ui.select("단면", Object.entries(SHAPES).map(([k, v]) => [k, v[0]]), key, (v) => { key = v; build(); });
+const playT = ui.toggle("굴리기", true, (v) => { play = v; });
+ui.slider("손으로 돌리기", -360, 360, 1, 0, (v) => v + "°", (v) => { play = false; playT.set(false); theta = (-v * Math.PI) / 180; });
+ui.head("측정");
+const sKind = ui.stat("판정"), sNow = ui.stat("지금 판의 높이"), sMin = ui.stat("가장 좁은 폭"), sMax = ui.stat("가장 넓은 폭"), sPer = ui.stat("둘레");
+const chart = ui.chart();
+ui.note("어느 방향으로 재도 폭이 같은 도형이 <b>정폭도형</b>입니다. 원이 아니어도 판은 위아래로 흔들리지 않습니다. <b>정사각형</b>이나 <b>타원</b>으로 바꿔 물컵을 비교해 보세요.");
+build();
+onFrame((dt) => { if (play) { time += dt; theta = -amp * Math.PI * Math.sin(time * 0.7); } step(); });
+
+loop();
+</script>
+<script id="gallery-back">(function(){try{
+var emb=window.top!==window,K="fromMathCenter",q=new URLSearchParams(location.search),r=document.referrer||"";
+if(!emb&&(q.has("from")||/math-3d-center/.test(r))){try{sessionStorage.setItem(K,"1")}catch(e){}}
+var on=emb;if(!emb){try{on=sessionStorage.getItem(K)==="1"}catch(e){on=q.has("from")||/math-3d-center/.test(r)}}
+if(!on)return;
+var s=location.pathname.split("/").filter(Boolean)[0]||location.hostname.split(".")[0],a;
+function fs(){return document.fullscreenElement||document.webkitFullscreenElement||null}
+function place(){if(!a)return;var f=fs(),host=(f&&f.appendChild&&!/^(CANVAS|VIDEO|IMG)$/.test(f.tagName))?f:document.body;
+if(a.parentNode!==host)host.appendChild(a);a.style.display=(emb&&!f)?"none":"";}
+function add(){if(document.getElementById("galleryBackBtn"))return;a=document.createElement("a");a.id="galleryBackBtn";
+a.href="https://infgrp.github.io/math-3d-center/#"+s;a.textContent="← 복도로 나가기";
+a.style.cssText="position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:2147483647;padding:9px 18px;border-radius:999px;font:700 14px 'Noto Sans KR',system-ui,sans-serif;color:#0a0d1c;background:#ffb35c;text-decoration:none;box-shadow:0 6px 22px rgba(0,0,0,.5);opacity:.92";
+a.draggable=false;a.title="끌어서 옮길 수 있어요";a.style.touchAction="none";a.style.userSelect="none";a.style.webkitUserSelect="none";a.style.cursor="pointer";
+var P=null,st=null,mv=false,PK="mc.backPos";try{P=JSON.parse(localStorage.getItem(PK))}catch(e){}
+function put(){if(!P||typeof P.x!=="number")return;var w=a.offsetWidth||170,h=a.offsetHeight||38,W=innerWidth,H=innerHeight;
+a.style.left=Math.min(Math.max(P.x*W,w/2+6),Math.max(w/2+6,W-w/2-6))+"px";a.style.top=Math.min(Math.max(P.y*H,h/2+6),Math.max(h/2+6,H-h/2-6))+"px";a.style.transform="translate(-50%,-50%)";}
+a.addEventListener("pointerdown",function(e){if(e.button)return;var r=a.getBoundingClientRect();st={x:e.clientX,y:e.clientY,cx:r.left+r.width/2,cy:r.top+r.height/2,id:e.pointerId};mv=false});
+a.addEventListener("pointermove",function(e){if(!st||e.pointerId!==st.id)return;var dx=e.clientX-st.x,dy=e.clientY-st.y;if(!mv){if(Math.sqrt(dx*dx+dy*dy)<8)return;mv=true;try{a.setPointerCapture(st.id)}catch(x){}}P={x:(st.cx+dx)/innerWidth,y:(st.cy+dy)/innerHeight};put()});
+function end(){if(!st)return;st=null;if(mv){try{localStorage.setItem(PK,JSON.stringify(P))}catch(x){}setTimeout(function(){mv=false},0)}}
+a.addEventListener("pointerup",end);a.addEventListener("pointercancel",end);
+a.addEventListener("click",function(e){if(mv){e.preventDefault();e.stopImmediatePropagation()}},true);
+window.addEventListener("resize",put);
+a.addEventListener("click",function(e){var f=fs();
+if(emb){e.preventDefault();try{if(f)(document.exitFullscreen||document.webkitExitFullscreen).call(document)}catch(x){}
+try{parent.postMessage({type:"gallery-close-lab"},"*")}catch(x){}}
+else if(f){try{(document.exitFullscreen||document.webkitExitFullscreen).call(document)}catch(x){}}});
+place();put();}
+document.addEventListener("fullscreenchange",place);document.addEventListener("webkitfullscreenchange",place);
+if(document.body)add();else document.addEventListener("DOMContentLoaded",add);
+}catch(e){}})();</script>
+</body>
+</html>
